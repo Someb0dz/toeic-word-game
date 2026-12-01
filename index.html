@@ -12,8 +12,8 @@
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
-:root{--bg:#f7f8fb;--card:#fff;--ink:#1d2433;--muted:#5d6577;--brand:#b3205f;--brand-soft:#fbe9f1;--ok:#1e7a4c;--ok-soft:#e1f2e8;--bad:#b3261e;--bad-soft:#fbe4e2;--line:#e3d0d8}
-:root[data-theme="dark"]{--bg:#14161c;--card:#1c1f27;--ink:#e7e9ef;--muted:#9aa1b2;--brand:#ff7aa8;--brand-soft:#3a1e2a;--ok:#5fd39a;--ok-soft:#183a2a;--bad:#ff8a80;--bad-soft:#3d1f1d;--line:#3a2c34}
+:root{--cm:#1e7a4c;--cl:#e0a526;--bg:#f7f8fb;--card:#fff;--ink:#1d2433;--muted:#5d6577;--brand:#b3205f;--brand-soft:#fbe9f1;--ok:#1e7a4c;--ok-soft:#e1f2e8;--bad:#b3261e;--bad-soft:#fbe4e2;--line:#e3d0d8}
+:root[data-theme="dark"]{--cm:#3fae78;--cl:#b8861f;--bg:#14161c;--card:#1c1f27;--ink:#e7e9ef;--muted:#9aa1b2;--brand:#ff7aa8;--brand-soft:#3a1e2a;--ok:#5fd39a;--ok-soft:#183a2a;--bad:#ff8a80;--bad-soft:#3d1f1d;--line:#3a2c34}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Thai",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
 main{max-width:560px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
@@ -68,6 +68,17 @@ button{cursor:pointer}
 .row .track{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
 .row .track i{display:block;height:100%;border-radius:5px}
 .row em{font-style:normal;text-align:right;color:var(--muted)}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:.8rem;padding:5px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .12s}
+.chart .tip.on{opacity:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.donutwrap{display:flex;align-items:center;gap:14px}
+.donutwrap .chart{flex:0 0 150px}
+.seg{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}
+.seg i{display:block;height:100%}
 .miss{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:.92rem;padding:6px 0;border-bottom:1px dashed var(--line)}
 .miss:last-child{border-bottom:0}
 .miss button{font:inherit;font-size:.85rem;border:1px solid var(--brand);color:var(--brand);background:transparent;border-radius:999px;padding:2px 10px}
@@ -77,11 +88,11 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--brand);outline
 <body>
 <main>
   <div class="top">
-    <div class="pts">⭐ <span id="total">0</span></div>
-    <div class="lvl">เลเวล <b id="level">1</b><br><span id="mastered">0</span> คำที่จำได้แล้ว</div>
+    <div class="pts">📚 จำได้ <span id="mastered">0</span> <small style="font-size:.9rem;font-weight:600;color:var(--muted)">/ <span id="allw">0</span> คำ</small></div>
+    <div class="lvl" id="lvlnote"></div>
   </div>
   <div class="bar" aria-hidden="true"><i id="levelbar"></i></div>
-  <div class="day"><span>วันนี้ <b id="today">0</b> / <span id="goal">200</span> แต้ม</span><span id="goalok"></span></div>
+  <div class="day"><span>วันนี้ฝึก <b id="today">0</b> / <span id="goal">30</span> ข้อ · จำได้เพิ่ม <b id="todaym">0</b> คำ</span><span id="goalok"></span></div>
 
   <div class="tools">
     <button type="button" id="boardbtn" aria-pressed="false">📊 สถิติ / จุดอ่อน</button>
@@ -98,7 +109,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--brand);outline
   <select class="cat" id="cat" aria-label="หมวด"></select>
 
   <div class="card">
-    <span class="pop" id="pop">+10</span>
+    <span class="pop" id="pop">✓</span>
     <div class="ask" id="ask"></div>
     <div class="q" id="q"></div>
     <button type="button" class="say" id="say">🔊 ฟัง</button>
@@ -110,7 +121,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--brand);outline
 
   <details>
     <summary>วิธีเล่น / ติดตั้งบนมือถือ</summary>
-    <p class="hint">ตอบถูก <b>+10</b> · ตอบภายใน 5 วินาทีได้โบนัส <b>+5</b> · ตอบผิดไม่เสียแต้ม เฉลยให้ดู แล้วกดต่อไป · แต้มสะสมตลอด ไม่มีจบเกม · คำที่เคยผิดจะโผล่บ่อยขึ้น คำที่ตอบถูก 3 ครั้งติดนับว่า "จำได้แล้ว" · เป้าวันละ 200 แต้ม</p>
+    <p class="hint">ตอบถูก <b>3 ครั้งติดกัน</b> = คำนั้น <b>"จำได้แล้ว"</b> · ตอบผิด เฉลยให้ดู แล้วคำนั้นกลับไปเป็น "กำลังเรียน" และจะโผล่บ่อยขึ้น · ไม่มีจบเกม เล่นได้เรื่อยๆ · เป้าวันละ 30 ข้อ</p>
     <p class="hint"><b>ติดตั้งเป็นแอป:</b> Android (Chrome) กด ⋮ → "เพิ่มลงในหน้าจอหลัก" · iPhone (Safari) กดปุ่มแชร์ → "เพิ่มไปยังหน้าจอโฮม" · เปิดครั้งแรกแล้ว เล่นแบบออฟไลน์ได้</p>
   </details>
   <details>
@@ -206,14 +217,16 @@ function answer(j){
   const o=Q.opts[j],ok=o.ok,btns=$("opts").children;
   btns[j].classList.add(ok?"right":"wrong");
   S.answered++;
-  {const bump=(o,k,gain)=>{const r=o[k]||(o[k]={a:0,c:0,p:0});r.a++;if(ok){r.c++;r.p+=gain}};const g=ok?10+(Date.now()-t0<5000?5:0):0;
-   bump(S.st.cat,Q.cat,g);if(Q.kind==="word"){bump(S.st.pos,Q.pos||"other",g);bump(S.st.dir,Q.dir,g)}else bump(S.st.dir,"sent",g);bump(S.st.days,todayKey(),g)}
+  const wasM=isM(Q.key);
+  {const bump=(o,k)=>{const r=o[k]||(o[k]={a:0,c:0,m:0});r.a++;if(ok)r.c++;return r};
+   bump(S.st.cat,Q.cat);if(Q.kind==="word"){bump(S.st.pos,Q.pos||"other");bump(S.st.dir,Q.dir)}else bump(S.st.dir,"sent");bump(S.st.days,todayKey())}
   if(ok){
     const fast=Date.now()-t0<5000,gain=10+(fast?5:0);
     S.correct++;S.total+=gain;S.today+=gain;S.hit[Q.key]=(S.hit[Q.key]||0)+1;
     if(S.miss[Q.key]){S.miss[Q.key]--;if(!S.miss[Q.key])delete S.miss[Q.key]}
-    $("pop").textContent="+"+gain;$("pop").classList.add("on");setTimeout(()=>$("pop").classList.remove("on"),500);
-    $("msg").innerHTML=`<span class="y">ถูก</span> ${fast?"· เร็ว +5":""}`;
+    const nowM=isM(Q.key);if(nowM&&!wasM){const d=S.st.days[todayKey()];d.m=(d.m||0)+1}
+    $("pop").textContent=nowM&&!wasM?"✨ จำได้แล้ว":"✓";$("pop").classList.add("on");setTimeout(()=>$("pop").classList.remove("on"),700);
+    $("msg").innerHTML=`<span class="y">ถูก</span> ${nowM?(wasM?"":"· จำคำนี้ได้แล้ว ✨"):`· อีก ${3-(S.hit[Q.key]||0)} ครั้งจะนับว่าจำได้`}`;
     batchOk++;batch.push(null);
     save();draw();if(Q.kind==="word")speak(Q.sayText);
     setTimeout(next,Q.kind==="sent"?1400:750);
@@ -226,6 +239,7 @@ function answer(j){
     save();draw();speak(Q.sayText);
     $("next").hidden=false;$("next").focus();
   }
+  snapshotDay();save();
   if(IS_PC&&batch.length>=20)flushLog();
 }
 function flushLog(){
@@ -241,49 +255,117 @@ $("next").onclick=next;
 $("say").onclick=()=>speak(Q.sayText);
 document.addEventListener("keydown",e=>{const n="1234".indexOf(e.key);if(n>=0)answer(n);else if(e.key==="Enter"&&!$("next").hidden){e.preventDefault();next()}});
 
-/* ---------- แต้ม / สถิติ ---------- */
-function mastered(){return Object.keys(S.hit).filter(k=>S.hit[k]>=3&&!S.miss[k]).length}
-const POSNAME={n:"คำนาม",v:"กริยา",adj:"คุณศัพท์",adv:"-ly / กริยาวิเศษณ์",phr:"วลี / สำนวน",prep:"บุพบท",conj:"คำเชื่อม","n.":"คำนาม","v.":"กริยา","adj.":"คุณศัพท์","n./v.":"คำนาม/กริยา",other:"อื่นๆ"};
-const DIRNAME={en:"อังกฤษ → ไทย",th:"ไทย → อังกฤษ",sent:"ประโยคเติมคำ"};
-const pct=r=>r&&r.a?Math.round(r.c/r.a*100):0;
-const col=p=>p>=80?"var(--ok)":p>=60?"#d39b1a":"var(--bad)";
-function rows(obj,names,min){return Object.entries(obj).filter(([k,r])=>r.a>=min).sort((a,b)=>pct(a[1])-pct(b[1])).map(([k,r])=>`<div class="row"><span>${esc(names?names[k]||k:k)}</span><div class="track"><i style="width:${pct(r)}%;background:${col(pct(r))}"></i></div><em>${pct(r)}% <small>(${r.a})</small></em></div>`).join("")||'<p class="hint">ยังเล่นไม่พอ (ต้องตอบอย่างน้อย '+min+' ข้อต่อรายการ)</p>'}
-function weakText(){
-  const w=[];const add=(obj,names,min)=>Object.entries(obj).filter(([k,r])=>r.a>=min&&pct(r)<70&&k!=="other").forEach(([k,r])=>w.push([pct(r),`${names?names[k]||k:k} ${pct(r)}%`]));
-  add(S.st.cat,null,5);add(S.st.pos,POSNAME,5);add(S.st.dir,DIRNAME,5);return w.sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);
+/* ---------- ความคืบหน้า / จุดอ่อน ---------- */
+const DAYGOAL=30;
+const isM=k=>(S.hit[k]||0)>=3&&!S.miss[k];                 // จำได้แล้ว
+const isL=k=>(k in S.hit||k in S.miss)&&!isM(k);           // กำลังเรียน
+function mastered(){return WORDS.filter(w=>isM(w[0])).length+SENTENCES.filter(s=>isM("S:"+s[0])).length}
+const ALLN=WORDS.length+SENTENCES.length;
+const POSNAME={n:"คำนาม",v:"กริยา",adj:"คุณศัพท์",adv:"-ly / กริยาวิเศษณ์",phr:"วลี / สำนวน",prep:"บุพบท",conj:"คำเชื่อม","n.":"คำนาม","v.":"กริยา","adj.":"คุณศัพท์","n./v.":"คำนาม/กริยา"};
+function groups(){   // ความคืบหน้าแต่ละหมวด: [ชื่อ, ทั้งหมด, จำได้, กำลังเรียน, ยังจำไม่ได้(ผิดอยู่)]
+  const g={};for(const w of WORDS){const r=g[w[2]]||(g[w[2]]=[w[2],0,0,0,0]);r[1]++;if(isM(w[0]))r[2]++;else if(isL(w[0]))r[3]++;if(S.miss[w[0]])r[4]++}
+  const s=["ประโยคเติมคำ",SENTENCES.length,0,0,0];for(const x of SENTENCES){const k="S:"+x[0];if(isM(k))s[2]++;else if(isL(k))s[3]++;if(S.miss[k])s[4]++}
+  return [...Object.values(g),s];
 }
+function weakSpots(){
+  const out=[];
+  groups().filter(r=>r[4]>0).sort((a,b)=>b[4]-a[4]).slice(0,3).forEach(r=>out.push(`${r[0]} (ยังจำไม่ได้ ${r[4]} คำ)`));
+  const pos={};for(const w of WORDS)if(S.miss[w[0]]&&POSNAME[w[3]])pos[POSNAME[w[3]]]=(pos[POSNAME[w[3]]]||0)+1;
+  const tp=Object.entries(pos).sort((a,b)=>b[1]-a[1])[0];if(tp&&tp[1]>=3)out.push(`ชนิดคำ: ${tp[0]} (ยังจำไม่ได้ ${tp[1]} คำ)`);
+  return out;
+}
+function snapshotDay(){const d=S.st.days[todayKey()]||(S.st.days[todayKey()]={a:0,c:0,m:0});d.tm=mastered()}
 function drawBoard(){
-  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.toLocaleDateString("en-CA");days.push([k,(S.st.days[k]||{}).p||0,d])}
-  const mx=Math.max(GOAL,...days.map(d=>d[1]));const played=Object.keys(S.st.days).length;const acc=S.answered?Math.round(S.correct/S.answered*100):0;
-  const misses=Object.entries(S.miss).sort((a,b)=>b[1]-a[1]).slice(0,12);
-  const weak=weakText();
+  const m=mastered(),l=WORDS.filter(w=>isL(w[0])).length+SENTENCES.filter(s=>isL("S:"+s[0])).length,n=ALLN-m-l;
+  const DN=["อา","จ","อ","พ","พฤ","ศ","ส"],fmtD=d=>`${DN[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}`;
+  const day=i=>{const d=new Date();d.setDate(d.getDate()-i);return d};
+
+  /* 1) โดนัท: ภาพรวม (จำได้ / กำลังเรียน / ยังไม่เคยเจอ) */
+  const R=52,C=2*Math.PI*R,GAP=2.5;let off=0;
+  const segs=[[m,"var(--cm)","จำได้แล้ว"],[l,"var(--cl)","กำลังเรียน"],[n,"var(--line)","ยังไม่เคยเจอ"]].filter(s=>s[0]>0);
+  const arcs=segs.map(([v,c,t])=>{const len=v/ALLN*C,dash=Math.max(len-(segs.length>1?GAP:0),.01);const a=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${c}" stroke-width="18" stroke-dasharray="${dash} ${C-dash}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)" data-tip="${t}: ${v.toLocaleString()} คำ"/>`;off+=len;return a}).join("");
+  const donut=`<div class="donutwrap"><div class="chart"><svg viewBox="0 0 140 140" role="img" aria-label="จำได้แล้ว ${m} จาก ${ALLN}">${arcs}
+    <text x="70" y="66" text-anchor="middle" font-size="26" font-weight="800" fill="currentColor">${m.toLocaleString()}</text><text x="70" y="86" text-anchor="middle" font-size="11" fill="var(--muted)">จาก ${ALLN.toLocaleString()} คำ</text></svg><div class="tip"></div></div>
+    <div class="legend" style="flex-direction:column;margin:0"><span><i style="background:var(--cm)"></i>จำได้แล้ว <b>${m}</b></span><span><i style="background:var(--cl)"></i>กำลังเรียน <b>${l}</b></span><span><i style="background:var(--line)"></i>ยังไม่เคยเจอ <b>${n.toLocaleString()}</b></span>
+    <span class="hint">${(m/ALLN*100).toFixed(1)}% ของทั้งหมด</span></div></div>`;
+
+  /* 2) เส้น: จำนวนคำที่จำได้สะสม 14 วัน */
+  const pts=[];let last=0;const firstKey=Object.keys(S.st.days).sort()[0]||todayKey();
+  for(let i=13;i>=0;i--){const d=day(i),k=d.toLocaleDateString("en-CA"),r=S.st.days[k];if(r&&r.tm!=null)last=r.tm;else if(k<firstKey)last=0;if(i===0)last=m;pts.push([d,last])}
+  const W=320,H=150,PL=30,PR=10,PT=14,PB=24,ymax=Math.max(10,...pts.map(p=>p[1]));const nice=Math.ceil(ymax/10)*10;
+  const X=i=>PL+i*(W-PL-PR)/13,Y=v=>PT+(H-PT-PB)*(1-v/nice);
+  const line=pts.map((p,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const area=`${line}L${X(13)},${Y(0)}L${X(0)},${Y(0)}Z`;
+  const grid=[0,nice/2,nice].map(v=>`<line x1="${PL}" x2="${W-PR}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${PL-6}" y="${Y(v)+3}" text-anchor="end" font-size="9" fill="var(--muted)">${v}</text>`).join("");
+  const xl=[0,6,13].map(i=>`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="9" fill="var(--muted)">${i===13?"วันนี้":fmtD(pts[i][0])}</text>`).join("");
+  const hits=pts.map((p,i)=>`<rect x="${X(i)-(W-PL-PR)/26}" y="${PT}" width="${(W-PL-PR)/13}" height="${H-PT-PB}" fill="transparent" data-tip="${fmtD(p[0])} · จำได้ ${p[1]} คำ" data-x="${X(i)}" data-y="${Y(p[1])}"/>`).join("");
+  const lineChart=`<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="จำนวนคำที่จำได้สะสม 14 วัน">
+    <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--cm)" stop-opacity=".28"/><stop offset="1" stop-color="var(--cm)" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<path d="${area}" fill="url(#ga)"/><path d="${line}" fill="none" stroke="var(--cm)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${X(13)}" cy="${Y(m)}" r="4.5" fill="var(--cm)" stroke="var(--card)" stroke-width="2"/><text x="${X(13)-6}" y="${Y(m)-9}" text-anchor="end" font-size="10" font-weight="700" fill="currentColor">${m}</text>
+    ${xl}<line class="cross" x1="0" x2="0" y1="${PT}" y2="${H-PB}" stroke="var(--muted)" stroke-dasharray="3 3" opacity="0"/>${hits}</svg><div class="tip"></div></div>`;
+
+  /* 3) แท่ง: ฝึกกี่ข้อต่อวัน 7 วัน + เส้นเป้า */
+  const bars=[];for(let i=6;i>=0;i--){const d=day(i),r=S.st.days[d.toLocaleDateString("en-CA")]||{};bars.push([d,r.a||0,r.m||0])}
+  const BW=320,BH=140,bpl=26,bpb=22,bpt=12,bmax=Math.max(DAYGOAL*1.2,...bars.map(b=>b[1]));const BY=v=>bpt+(BH-bpt-bpb)*(1-v/bmax);
+  const slot=(BW-bpl-6)/7,bw=Math.min(26,slot-10);
+  const bar=bars.map(([d,a,mm],i)=>{const x=bpl+i*slot+(slot-bw)/2,y=BY(a),hgt=BY(0)-y,ok=a>=DAYGOAL,c=ok?"var(--cm)":"var(--brand)";
+    const r=Math.min(4,hgt/2);const path=a?`M${x},${BY(0)}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${BY(0)}Z`:"";
+    return `${path?`<path d="${path}" fill="${c}"/>`:""}${(i===6||a===Math.max(...bars.map(b=>b[1])))&&a?`<text x="${x+bw/2}" y="${y-4}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">${a}</text>`:""}
+      <text x="${x+bw/2}" y="${BH-6}" text-anchor="middle" font-size="9.5" fill="var(--muted)">${i===6?"วันนี้":DN[d.getDay()]}</text>
+      <rect x="${bpl+i*slot}" y="${bpt}" width="${slot}" height="${BH-bpt-bpb}" fill="transparent" data-tip="${fmtD(d)} · ฝึก ${a} ข้อ${mm?` · จำได้เพิ่ม ${mm} คำ`:""}" data-x="${x+bw/2}" data-y="${y}"/>`}).join("");
+  const barChart=`<div class="chart"><svg viewBox="0 0 ${BW} ${BH}" role="img" aria-label="จำนวนข้อที่ฝึกต่อวัน 7 วัน">
+    <line x1="${bpl}" x2="${BW-6}" y1="${BY(0)}" y2="${BY(0)}" stroke="var(--line)"/>
+    <line x1="${bpl}" x2="${BW-6}" y1="${BY(DAYGOAL)}" y2="${BY(DAYGOAL)}" stroke="var(--cm)" stroke-dasharray="4 4" stroke-width="1.2"/><text x="${bpl-4}" y="${BY(DAYGOAL)+3}" text-anchor="end" font-size="9" fill="var(--muted)">${DAYGOAL}</text>
+    ${bar}</svg><div class="tip"></div></div>`;
+
+  /* 4) แต่ละหมวด: แท่งซ้อน จำได้ / กำลังเรียน */
+  const cats=groups().map(r=>`<div class="row"><span>${esc(r[0])}</span><div class="seg" data-tip="${esc(r[0])}: จำได้ ${r[2]} · กำลังเรียน ${r[3]} · ทั้งหมด ${r[1]}">${r[2]?`<i style="width:${r[2]/r[1]*100}%;background:var(--cm)"></i>`:""}${r[3]?`<i style="width:${r[3]/r[1]*100}%;background:var(--cl)"></i>`:""}</div><em>${r[2]}/${r[1]}</em></div>`).join("");
+
+  const misses=Object.keys(S.miss).sort((a,b)=>S.miss[b]-S.miss[a]).slice(0,15);
+  const weak=weakSpots();
   $("board").innerHTML=`
-  <div class="tiles"><div class="tile"><b>${S.total.toLocaleString()}</b><span>แต้มรวม</span></div><div class="tile"><b>${Math.floor(S.total/LEVEL)+1}</b><span>เลเวล</span></div><div class="tile"><b>${S.today}</b><span>แต้มวันนี้</span></div>
-  <div class="tile"><b>${acc}%</b><span>ตอบถูก</span></div><div class="tile"><b>${mastered()}</b><span>คำที่จำได้แล้ว</span></div><div class="tile"><b>${played}</b><span>วันที่เล่น</span></div></div>
-  <div class="box"><h3>💡 สรุปจุดอ่อนตอนนี้</h3>${weak.length?`<p style="margin:0">ควรฝึกเพิ่ม: <b>${weak.map(esc).join(" · ")}</b></p><p class="hint">กดโหมด <b>แก้จุดอ่อน</b> เพื่อเล่นเฉพาะคำที่เคยผิด หรือเลือกหมวดที่อ่อนในหน้าเล่น</p>`:'<p class="hint" style="margin:0">ยังไม่เจอจุดอ่อนชัดเจน (นับเฉพาะที่ตอบถูกต่ำกว่า 70% และเล่นอย่างน้อย 5 ข้อ)</p>'}</div>
-  <div class="box"><h3>แต้ม 7 วันล่าสุด <span class="hint">(เขียว = ถึงเป้า ${GOAL})</span></h3><div class="days">${days.map(([k,p,d])=>`<div><span>${p||""}</span><i class="${p>=GOAL?"goal":""}" style="height:${Math.round(p/mx*80)}%"></i><span>${["อา","จ","อ","พ","พฤ","ศ","ส"][d.getDay()]}</span></div>`).join("")}</div></div>
-  <div class="box"><h3>หมวด (ตอบถูกน้อยสุดอยู่บน)</h3>${rows(S.st.cat,null,5)}</div>
-  <div class="box"><h3>ชนิดคำ</h3>${rows(S.st.pos,POSNAME,5)}</div>
-  <div class="box"><h3>รูปแบบคำถาม</h3>${rows(S.st.dir,DIRNAME,3)}</div>
-  <div class="box"><h3>คำที่ผิดบ่อย</h3>${misses.length?misses.map(([k,v])=>{const w=WORDS.find(x=>x[0]===k);return `<div class="miss"><span><b>${esc(k.replace(/^S:/,"[ประโยค] ").slice(0,60))}</b>${w?" = "+esc(w[1]):""} <small class="hint">ผิด ${v}</small></span>${w?`<button type="button" data-say="${esc(k)}">🔊</button>`:""}</div>`}).join(""):'<p class="hint">ยังไม่มี 🎉</p>'}</div>`;
+  <div class="box"><h3>ความคืบหน้ารวม</h3>${donut}</div>
+  <div class="box"><h3>💡 จุดที่ยังอ่อน</h3>${weak.length?`<p style="margin:0">${weak.map(esc).join("<br>")}</p><p class="hint">กดโหมด <b>แก้จุดอ่อน</b> เพื่อฝึกเฉพาะคำที่ยังจำไม่ได้</p>`:'<p class="hint" style="margin:0">ยังไม่มีคำที่ค้างผิดอยู่ 🎉</p>'}</div>
+  <div class="box"><h3>คำที่จำได้สะสม (14 วัน)</h3>${lineChart}</div>
+  <div class="box"><h3>ฝึกต่อวัน (7 วัน) <span class="hint">เส้นประ = เป้า ${DAYGOAL} ข้อ · เขียว = ถึงเป้า</span></h3>${barChart}</div>
+  <div class="box chart"><h3>แต่ละหมวด</h3>${cats}<div class="legend"><span><i style="background:var(--cm)"></i>จำได้แล้ว</span><span><i style="background:var(--cl)"></i>กำลังเรียน</span><span><i style="background:var(--line)"></i>ยังไม่เคยเจอ</span></div><div class="tip"></div></div>
+  <div class="box"><h3>คำที่ยังจำไม่ได้</h3>${misses.length?misses.map(k=>{const w=WORDS.find(x=>x[0]===k);return `<div class="miss"><span><b>${esc(k.replace(/^S:/,"[ประโยค] ").slice(0,60))}</b>${w?" = "+esc(w[1]):""}</span>${w?`<button type="button" data-say="${esc(k)}">🔊</button>`:""}</div>`}).join(""):'<p class="hint">ยังไม่มี 🎉</p>'}</div>`;
 }
+/* tooltip: แตะ/ชี้ที่กราฟ */
+function showTip(e){
+  const t=e.target.closest&&e.target.closest("[data-tip]");const ch=e.target.closest&&e.target.closest(".chart");
+  document.querySelectorAll("#board .tip.on").forEach(x=>{if(!ch||x.parentElement!==ch)x.classList.remove("on")});
+  document.querySelectorAll("#board .cross").forEach(c=>c.setAttribute("opacity","0"));
+  if(!t||!ch)return;const tip=ch.querySelector(".tip");if(!tip)return;
+  const cb=ch.getBoundingClientRect();let x,y;
+  const svg=t.ownerSVGElement;
+  if(svg&&t.dataset.x){const sb=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;x=sb.left-cb.left+(+t.dataset.x)*sb.width/vb.width;y=sb.top-cb.top+(+t.dataset.y)*sb.height/vb.height;
+    const cr=svg.querySelector(".cross");if(cr){cr.setAttribute("x1",t.dataset.x);cr.setAttribute("x2",t.dataset.x);cr.setAttribute("opacity","1")}}
+  else{const tb=t.getBoundingClientRect();x=tb.left-cb.left+tb.width/2;y=tb.top-cb.top}
+  tip.textContent=t.dataset.tip;tip.style.left=Math.max(60,Math.min(cb.width-60,x))+"px";tip.style.top=y+"px";tip.classList.add("on");
+}
+$("board").addEventListener("pointermove",showTip);
+$("board").addEventListener("pointerdown",showTip);
+$("board").addEventListener("pointerleave",()=>document.querySelectorAll("#board .tip.on").forEach(x=>x.classList.remove("on")));
 $("board").addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b)speak(b.dataset.say)});
-$("boardbtn").onclick=()=>{const on=$("board").hidden;$("board").hidden=!on;$("play").style.display=on?"none":"flex";$("boardbtn").setAttribute("aria-pressed",on);$("boardbtn").textContent=on?"← กลับไปเล่น":"📊 สถิติ / จุดอ่อน";if(on)drawBoard();window.scrollTo(0,0)};
+$("boardbtn").onclick=()=>{const on=$("board").hidden;$("board").hidden=!on;$("play").style.display=on?"none":"flex";$("boardbtn").setAttribute("aria-pressed",on);$("boardbtn").textContent=on?"← กลับไปเล่น":"📊 ความคืบหน้า / จุดอ่อน";if(on)drawBoard();window.scrollTo(0,0)};
+$("boardbtn").textContent="📊 ความคืบหน้า / จุดอ่อน";
 const setTheme=t=>{document.documentElement.dataset.theme=t;store.set("theme",t);$("themebtn").textContent=t==="dark"?"☀️":"🌙";document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#14161c":"#b3205f"};
 $("themebtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 $("themebtn").textContent=document.documentElement.dataset.theme==="dark"?"☀️":"🌙";
 function draw(){
-  $("total").textContent=S.total.toLocaleString();$("today").textContent=S.today;$("goal").textContent=GOAL;
-  $("goalok").textContent=S.today>=GOAL?"✅ ครบเป้าวันนี้":"";
-  $("level").textContent=Math.floor(S.total/LEVEL)+1;$("levelbar").style.width=(S.total%LEVEL)/LEVEL*100+"%";
-  $("mastered").textContent=mastered();
-  const acc=S.answered?Math.round(S.correct/S.answered*100):0;
-  $("stats").textContent=`ตอบทั้งหมด ${S.answered} ข้อ · ถูก ${acc}% · จำได้แล้ว ${mastered()} คำ · คำที่ยังพลาดบ่อย: `+Object.entries(S.miss).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0].replace(/^S:/,"ประโยค: ").slice(0,40)).join(", ");
+  const m=mastered(),d=S.st.days[todayKey()]||{};
+  $("mastered").textContent=m;$("allw").textContent=ALLN.toLocaleString();$("levelbar").style.width=(m/ALLN*100)+"%";
+  $("lvlnote").textContent=`กำลังเรียน ${WORDS.filter(w=>isL(w[0])).length+SENTENCES.filter(s=>isL("S:"+s[0])).length} คำ`;
+  $("today").textContent=d.a||0;$("todaym").textContent=d.m||0;$("goal").textContent=DAYGOAL;
+  $("goalok").textContent=(d.a||0)>=DAYGOAL?"✅ ครบเป้าวันนี้":"";
+  $("stats").textContent=`จำได้แล้ว ${m} จาก ${ALLN} · ยังจำไม่ได้ ${Object.keys(S.miss).length} คำ`+(weakSpots().length?` · จุดที่ยังอ่อน: ${weakSpots().join(", ")}`:"");
 }
 $("copy").onclick=()=>{
-  const acc=S.answered?Math.round(S.correct/S.answered*100):0;
-  const top=Object.entries(S.miss).sort((a,b)=>b[1]-a[1]).slice(0,20).map(([k,v])=>`${k.replace(/^S:/,"[ประโยค] ")} (ผิด ${v})`);
-  const t=`สรุปเกมศัพท์ TOEIC (${S.day})\nแต้มรวม ${S.total} · วันนี้ ${S.today} · ตอบ ${S.answered} ข้อ ถูก ${acc}% · จำได้แล้ว ${mastered()} คำ\nจุดอ่อน: ${weakText().join(" · ")||"-"}\nหมวด: ${Object.entries(S.st.cat).map(([k,r])=>k+" "+pct(r)+"%("+r.a+")").join(", ")}\nชนิดคำ: ${Object.entries(S.st.pos).map(([k,r])=>(POSNAME[k]||k)+" "+pct(r)+"%").join(", ")}\nคำที่ยังพลาดบ่อย:\n- `+top.join("\n- ");
+  const d=S.st.days[todayKey()]||{};
+  const miss=Object.keys(S.miss).sort((a,b)=>S.miss[b]-S.miss[a]).slice(0,20).map(k=>k.replace(/^S:/,"[ประโยค] "));
+  const t=`สรุปเกมศัพท์ TOEIC (${todayKey()})\nจำได้แล้ว ${mastered()} / ${ALLN} · วันนี้ฝึก ${d.a||0} ข้อ จำได้เพิ่ม ${d.m||0} คำ\nจุดที่ยังอ่อน: ${weakSpots().join(" · ")||"-"}\nความคืบหน้าแต่ละหมวด: ${groups().filter(r=>r[2]||r[3]).map(r=>`${r[0]} ${r[2]}/${r[1]}`).join(", ")}\nคำที่ยังจำไม่ได้:\n- `+miss.join("\n- ");
   const box=$("copybox");box.value=t;box.hidden=false;
   try{navigator.clipboard.writeText(t).then(()=>$("copied").textContent="คัดลอกแล้ว",()=>{box.select();$("copied").textContent="เลือกข้อความแล้ว กดคัดลอก"})}catch(e){box.select()}
 };
@@ -291,7 +373,7 @@ $("copy").onclick=()=>{
 /* ---------- ออฟไลน์ (เฉพาะเว็บจริง ไม่ใช้ตอนเปิดผ่านคอม) ---------- */
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 
-window.__game={get S(){return S},get Q(){return Q},answer,next,decoys,drawBoard};
+window.__game={get S(){return S},get Q(){return Q},answer,next,decoys,drawBoard,mastered};
 draw();next();
 </script>
 </body>

@@ -1,5 +1,5 @@
 // Offline cache for the TOEIC word game. VERSION is replaced by tools/publish-game.js on each publish.
-const VERSION = '202612010757';
+const VERSION = '202612010801';
 const FILES = ['./', 'index.html', 'data.js', 'manifest.json', 'icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open('tw-' + VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
