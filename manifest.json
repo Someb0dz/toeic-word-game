@@ -1,0 +1,13 @@
+{
+  "name": "เกมศัพท์ TOEIC",
+  "short_name": "TOEIC Words",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fb",
+  "theme_color": "#b3205f",
+  "lang": "th",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
